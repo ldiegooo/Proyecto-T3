@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ponycine}
+      POSTGRES_USER: ${POSTGRES_USER:-ponycine}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - ponycine_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  ponycine_postgres_data:
