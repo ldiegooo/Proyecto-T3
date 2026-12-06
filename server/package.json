@@ -1,0 +1,21 @@
+{
+  "name": "ponycine-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend API con Node.js, Express y PostgreSQL para PonyCine",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "nodemon src/index.js",
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}
