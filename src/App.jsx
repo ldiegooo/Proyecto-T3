@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { catalogo, generos } from "./data/catalogo";
 import { ORDENES } from "./utils/orden";
 import Header from "./components/Header";
 import SearchBar from "./components/SearchBar";
@@ -10,6 +9,14 @@ import MovieDetail from "./components/MovieDetail";
 
 const CLAVE_FAVORITOS = "ponycine-favoritos";
 const CLAVE_ANTERIOR = "cinespot-favoritos"; // nombre anterior: se lee una vez para no perder favoritos
+
+async function obtenerJson(ruta) {
+  const respuesta = await fetch(ruta);
+  if (!respuesta.ok) {
+    throw new Error(`La solicitud falló (${respuesta.status}).`);
+  }
+  return respuesta.json();
+}
 
 // Lee los favoritos guardados (solo ids). Si no hay nada o falla, arranca vacío.
 function cargarFavoritos() {
@@ -25,6 +32,11 @@ function cargarFavoritos() {
 
 export default function App() {
   // Estado de la aplicación: vive en App y se pasa a los hijos por props.
+  const [catalogo, setCatalogo] = useState([]);
+  const [generos, setGeneros] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [errorCatalogo, setErrorCatalogo] = useState("");
+  const [intentoCarga, setIntentoCarga] = useState(0);
   const [busqueda, setBusqueda] = useState("");
   const [tipo, setTipo] = useState("todos"); // "todos" | "pelicula" | "serie" | "favoritos"
   const [genero, setGenero] = useState("todos");
@@ -40,6 +52,42 @@ export default function App() {
       // Si el navegador bloquea el almacenamiento, la app sigue funcionando.
     }
   }, [favoritos]);
+
+  useEffect(() => {
+    let cancelado = false;
+
+    async function cargarCatalogo() {
+      setCargando(true);
+      setErrorCatalogo("");
+
+      try {
+        const [titulos, generosRecibidos] = await Promise.all([
+          obtenerJson("/api/titulos"),
+          obtenerJson("/api/generos"),
+        ]);
+        if (!Array.isArray(titulos) || !Array.isArray(generosRecibidos)) {
+          throw new Error("El servidor devolvió datos de catálogo inválidos.");
+        }
+        if (!cancelado) {
+          setCatalogo(titulos);
+          setGeneros(generosRecibidos);
+        }
+      } catch (error) {
+        if (!cancelado) {
+          setErrorCatalogo(
+            error instanceof Error ? error.message : "Error inesperado al cargar."
+          );
+        }
+      } finally {
+        if (!cancelado) setCargando(false);
+      }
+    }
+
+    cargarCatalogo();
+    return () => {
+      cancelado = true;
+    };
+  }, [intentoCarga]);
 
   // Marca o desmarca: si el id ya está lo quita, si no, lo agrega.
   const alternarFavorito = (id) => {
@@ -97,6 +145,16 @@ export default function App() {
         totalFavoritos={totalFavoritos}
       />
 
+      {cargando && <p role="status">Cargando catálogo...</p>}
+      {errorCatalogo && (
+        <div role="alert">
+          <p>No se pudo cargar el catálogo. {errorCatalogo}</p>
+          <button onClick={() => setIntentoCarga((intento) => intento + 1)}>
+            Reintentar
+          </button>
+        </div>
+      )}
+
       {mostrarDestacado && (
         <Hero
           item={destacado}
@@ -106,13 +164,15 @@ export default function App() {
         />
       )}
 
-      <MovieGrid
-        items={resultados}
-        favoritos={favoritos}
-        onFavorito={alternarFavorito}
-        onSeleccionar={setSeleccionado}
-        mensajeVacio={mensajeVacio}
-      />
+      {!cargando && !errorCatalogo && (
+        <MovieGrid
+          items={resultados}
+          favoritos={favoritos}
+          onFavorito={alternarFavorito}
+          onSeleccionar={setSeleccionado}
+          mensajeVacio={mensajeVacio}
+        />
+      )}
 
       {seleccionado && (
         <MovieDetail
