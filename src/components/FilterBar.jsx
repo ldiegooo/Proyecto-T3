@@ -44,11 +44,15 @@ export default function FilterBar({
           onChange={(e) => onGenero(e.target.value)}
         >
           <option value="todos">Todos los géneros</option>
-          {generos.map((g) => (
-            <option key={g} value={g}>
-              {g}
-            </option>
-          ))}
+          {generos.map((g) => {
+            const nombre = typeof g === "string" ? g : g.name;
+            const clave = typeof g === "string" ? g : g.id ?? g.name;
+            return (
+              <option key={clave} value={nombre}>
+                {nombre}
+              </option>
+            );
+          })}
         </select>
 
         <select

@@ -3,6 +3,7 @@ import MovieCard from "./MovieCard";
 export default function MovieGrid({
   items,
   favoritos,
+  compradosIds = [],
   onFavorito,
   onSeleccionar,
   mensajeVacio = "No se encontraron resultados.",
@@ -18,6 +19,7 @@ export default function MovieGrid({
           key={item.id}
           item={item}
           esFavorito={favoritos.includes(item.id)}
+          esComprado={compradosIds.includes(item.id)}
           onFavorito={onFavorito}
           onSeleccionar={onSeleccionar}
         />

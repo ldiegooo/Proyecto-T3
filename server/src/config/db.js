@@ -165,6 +165,42 @@ export async function query(text, params) {
   return dbState.pool.query(text, params);
 }
 
+/**
+ * Ejecuta un bloque de operaciones dentro de una transacción PostgreSQL real
+ * (BEGIN -> COMMIT / ROLLBACK) sobre una misma conexión del pool.
+ */
+export async function withTransaction(callback) {
+  if (!dbState.configured) {
+    throw new AppError(
+      503,
+      "La conexión a la base de datos aún no está configurada.",
+      "DB_NOT_CONFIGURED"
+    );
+  }
+  if (dbState.initError) {
+    throw dbState.initError;
+  }
+
+  const client = await dbState.pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await callback(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (err) {
+    try {
+      await client.query("ROLLBACK");
+    } catch (rollbackErr) {
+      console.error(
+        `[DB TX] Error al revertir transacción (code=${rollbackErr?.code || "UNKNOWN"})`
+      );
+    }
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 export async function closePool() {
   if (dbState.pool) {
     await dbState.pool.end();

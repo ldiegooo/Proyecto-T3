@@ -19,20 +19,33 @@ function parsePort(rawPort, fallback = 3001) {
   return parsed;
 }
 
-function normalizeOrigin(rawOrigin) {
-  const value = (rawOrigin || "").trim();
+function normalizeUrl(rawUrl) {
+  const value = (rawUrl || "").trim();
   if (!value) return "";
   return value.replace(/\/+$/, "");
 }
 
 const nodeEnv = (process.env.NODE_ENV || "development").trim();
 const frontendUrl =
-  normalizeOrigin(process.env.FRONTEND_URL) ||
+  normalizeUrl(process.env.FRONTEND_URL) ||
   (nodeEnv === "production" ? "" : "http://localhost:5173");
 
 if (nodeEnv === "production" && !frontendUrl) {
   throw new Error("Configuración inválida: FRONTEND_URL es obligatorio en producción.");
 }
+
+// Validación obligatoria del secreto para firmar y verificar tokens JWT
+const jwtSecret = (process.env.JWT_SECRET || "").trim();
+if (!jwtSecret) {
+  throw new Error("Configuración inválida: JWT_SECRET es obligatorio en server/.env.");
+}
+
+const jwtExpiresIn = (process.env.JWT_EXPIRES_IN || "7d").trim() || "7d";
+
+// Configuración opcional para consumo de API externa TMDB desde Express
+const tmdbApiKey = (process.env.TMDB_API_KEY || "").trim();
+const tmdbBaseUrl =
+  normalizeUrl(process.env.TMDB_BASE_URL) || "https://api.themoviedb.org/3";
 
 export const env = Object.freeze({
   NODE_ENV: nodeEnv,
@@ -40,4 +53,8 @@ export const env = Object.freeze({
   FRONTEND_URL: frontendUrl,
   DATABASE_URL: (process.env.DATABASE_URL || "").trim(),
   DATABASE_SSL_CA_PATH: (process.env.DATABASE_SSL_CA_PATH || "").trim(),
+  jwtSecret,
+  jwtExpiresIn,
+  tmdbApiKey,
+  tmdbBaseUrl,
 });
